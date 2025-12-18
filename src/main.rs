@@ -15,24 +15,16 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     
     if args.len() < 2 {
-        eprintln!("Usage: {} <seconds> [description]", args[0]);
-        eprintln!("Example: {} 10", args[0]);
-        eprintln!("Example: {} 1500 \"Working on project X\"", args[0]);
+        eprintln!("Usage: {} <description>", args[0]);
+        eprintln!("Example: {} \"Working on project X\"", args[0]);
         std::process::exit(1);
     }
     
-    let seconds: u64 = match args[1].parse() {
-        Ok(n) => n,
-        Err(_) => {
-            eprintln!("Error: Please provide a valid number of seconds");
-            std::process::exit(1);
-        }
-    };
-    
-    let description = args.get(2).map(|s| s.as_str());
+    let description = &args[1];
+    let seconds: u64 = 25 * 60; // 25 minutes hard-coded
     let start_time = SystemTime::now();
     
-    countdown(seconds, description, start_time);
+    countdown(seconds, Some(description), start_time);
 }
 
 fn countdown(seconds: u64, description: Option<&str>, start_time: SystemTime) {
@@ -53,8 +45,10 @@ fn countdown(seconds: u64, description: Option<&str>, start_time: SystemTime) {
             print!("\x1B[{};{}H{}", desc_row, desc_col, desc);
         }
         
-        // Calculate center position for timer
-        let text = format!("{}", i);
+        // Format time as MM:SS
+        let minutes = i / 60;
+        let secs = i % 60;
+        let text = format!("{:02}:{:02}", minutes, secs);
         let row = term_height / 2;
         let col = (term_width.saturating_sub(text.len())) / 2;
         
@@ -128,6 +122,7 @@ fn play_chime() {
         Ok(mut child) => {
             // Wait for the command to complete
             match child.wait() {
+                Ok(_) => {},
                 Err(e) => eprintln!("Error waiting for say command: {}", e),
             }
         }
