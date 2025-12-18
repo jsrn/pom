@@ -1,5 +1,6 @@
 use std::env;
 use std::io::{self, Write};
+use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
@@ -34,6 +35,27 @@ fn countdown(seconds: u64) {
     
     print!("\r✓ Countdown complete!     \n");
     io::stdout().flush().unwrap();
+    
+    // Play chime sound
+    play_chime();
+}
+
+fn play_chime() {
+    match Command::new("say")
+        .arg("-v")
+        .arg("good news")
+        .arg("yo")
+        .spawn()
+    {
+        Ok(mut child) => {
+            // Wait for the command to complete
+            match child.wait() {
+                Ok(_) => println!("🔔 Chime played!"),
+                Err(e) => eprintln!("Error waiting for say command: {}", e),
+            }
+        }
+        Err(e) => eprintln!("Error executing say command: {}", e),
+    }
 }
 
 #[cfg(test)]
@@ -44,7 +66,6 @@ mod tests {
     fn test_countdown_completes() {
         // Test with a very short countdown
         countdown(1);
-        // If we get here without panicking, the test passes
         assert!(true);
     }
 }
