@@ -46,7 +46,14 @@ fn countdown(seconds: u64, description: Option<&str>, start_time: SystemTime) {
         // Clear screen
         print!("{}", CLEAR_SCREEN);
         
-        // Calculate center position
+        // Display description if provided (above the timer)
+        if let Some(desc) = description {
+            let desc_row = (term_height / 2).saturating_sub(2);
+            let desc_col = (term_width.saturating_sub(desc.len())) / 2;
+            print!("\x1B[{};{}H{}", desc_row, desc_col, desc);
+        }
+        
+        // Calculate center position for timer
         let text = format!("{}", i);
         let row = term_height / 2;
         let col = (term_width.saturating_sub(text.len())) / 2;
@@ -60,6 +67,14 @@ fn countdown(seconds: u64, description: Option<&str>, start_time: SystemTime) {
     
     // Display completion message
     print!("{}", CLEAR_SCREEN);
+    
+    // Show description one last time if provided
+    if let Some(desc) = description {
+        let desc_row = (term_height / 2).saturating_sub(2);
+        let desc_col = (term_width.saturating_sub(desc.len())) / 2;
+        print!("\x1B[{};{}H{}", desc_row, desc_col, desc);
+    }
+    
     let text = "✓ Complete!";
     let row = term_height / 2;
     let col = (term_width.saturating_sub(text.len())) / 2;
@@ -113,7 +128,6 @@ fn play_chime() {
         Ok(mut child) => {
             // Wait for the command to complete
             match child.wait() {
-                Ok(_) => println!("🔔 Chime played!"),
                 Err(e) => eprintln!("Error waiting for say command: {}", e),
             }
         }
