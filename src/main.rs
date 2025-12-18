@@ -215,30 +215,46 @@ fn format_datetime(time: SystemTime) -> String {
 }
 
 // Helper struct to manage terminal raw mode
-struct RawMode;
+struct RawMode {
+    was_enabled: bool,
+}
 
 impl RawMode {
     fn enable() -> Self {
-        // Enable raw mode using stty
-        Command::new("stty")
-            .arg("-icanon")
-            .arg("-echo")
-            .arg("min")
+        // Check if stdin is a terminal before attempting to change settings
+        let is_tty = Command::new("test")
+            .arg("-t")
             .arg("0")
-            .spawn()
-            .ok();
-        RawMode
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        
+        if is_tty {
+            // Enable raw mode using stty
+            Command::new("stty")
+                .arg("-icanon")
+                .arg("-echo")
+                .arg("min")
+                .arg("0")
+                .status()
+                .ok();
+            RawMode { was_enabled: true }
+        } else {
+            RawMode { was_enabled: false }
+        }
     }
 }
 
 impl Drop for RawMode {
     fn drop(&mut self) {
-        // Restore normal mode when dropped
-        Command::new("stty")
-            .arg("icanon")
-            .arg("echo")
-            .spawn()
-            .ok();
+        if self.was_enabled {
+            // Restore normal mode when dropped
+            Command::new("stty")
+                .arg("icanon")
+                .arg("echo")
+                .status()
+                .ok();
+        }
     }
 }
 
