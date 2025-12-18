@@ -1,8 +1,10 @@
 use std::env;
+use std::fs::OpenOptions;
 use std::io::{self, Write};
 use std::process::Command;
 use std::thread;
 use std::time::Duration;
+use std::time::SystemTime;
 
 // ANSI escape codes
 const CLEAR_SCREEN: &str = "\x1B[2J";
@@ -13,8 +15,9 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     
     if args.len() < 2 {
-        eprintln!("Usage: {} <seconds>", args[0]);
+        eprintln!("Usage: {} <seconds> [description]", args[0]);
         eprintln!("Example: {} 10", args[0]);
+        eprintln!("Example: {} 1500 \"Working on project X\"", args[0]);
         std::process::exit(1);
     }
     
@@ -26,10 +29,13 @@ fn main() {
         }
     };
     
-    countdown(seconds);
+    let description = args.get(2).map(|s| s.as_str());
+    let start_time = SystemTime::now();
+    
+    countdown(seconds, description, start_time);
 }
 
-fn countdown(seconds: u64) {
+fn countdown(seconds: u64, description: Option<&str>, start_time: SystemTime) {
     // Hide cursor and clear screen
     print!("{}{}", HIDE_CURSOR, CLEAR_SCREEN);
     io::stdout().flush().unwrap();
@@ -63,6 +69,11 @@ fn countdown(seconds: u64) {
     // Show cursor again
     print!("{}", SHOW_CURSOR);
     io::stdout().flush().unwrap();
+    
+    // Log to file if description provided
+    if let Some(desc) = description {
+        log_pomodoro(desc, start_time);
+    }
     
     // Play chime sound
     play_chime();
@@ -110,6 +121,43 @@ fn play_chime() {
     }
 }
 
+fn log_pomodoro(description: &str, start_time: SystemTime) {
+    let datetime = format_datetime(start_time);
+    let log_entry = format!("{} - {}\n", datetime, description);
+    
+    match OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("pomodoros.log")
+    {
+        Ok(mut file) => {
+            if let Err(e) = file.write_all(log_entry.as_bytes()) {
+                eprintln!("Error writing to pomodoros.log: {}", e);
+            }
+        }
+        Err(e) => eprintln!("Error opening pomodoros.log: {}", e),
+    }
+}
+
+fn format_datetime(time: SystemTime) -> String {
+    // Use the date command on macOS to format the timestamp
+    match time.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(duration) => {
+            let timestamp = duration.as_secs().to_string();
+            Command::new("date")
+                .arg("-r")
+                .arg(&timestamp)
+                .arg("+%Y-%m-%d %H:%M:%S")
+                .output()
+                .ok()
+                .and_then(|output| String::from_utf8(output.stdout).ok())
+                .map(|s| s.trim().to_string())
+                .unwrap_or_else(|| "Unknown time".to_string())
+        }
+        Err(_) => "Unknown time".to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,7 +165,8 @@ mod tests {
     #[test]
     fn test_countdown_completes() {
         // Test with a very short countdown
-        countdown(1);
+        let start_time = SystemTime::now();
+        countdown(1, None, start_time);
         assert!(true);
     }
 }
