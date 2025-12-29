@@ -153,20 +153,17 @@ fn get_terminal_size() -> (usize, usize) {
 }
 
 fn play_chime() {
-    match Command::new("say")
-        .arg("-v")
-        .arg("good news")
-        .arg("yo")
+    match Command::new("afplay")
+        .arg("/System/Library/Sounds/Funk.aiff")
         .spawn()
     {
         Ok(mut child) => {
-            // Wait for the command to complete
             match child.wait() {
-                Ok(_) => {},
-                Err(e) => eprintln!("Error waiting for say command: {}", e),
+                Ok(_) => print!("\x07"), // \x07 = terminal bell
+                Err(e) => eprintln!("Error waiting for afplay command: {}", e),
             }
         }
-        Err(e) => eprintln!("Error executing say command: {}", e),
+        Err(e) => eprintln!("Error executing afplay command: {}", e),
     }
 }
 
